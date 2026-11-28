@@ -43,6 +43,13 @@ app.whenReady().then(async()=>{
       const profiles=await evaluate('atlasModels.profiles('+JSON.stringify(category)+')');
       assert.equal(profiles.choices.local.model,'fixture-local');assert.equal(profiles.choices.remote.model,'fixture-remote');
     }
+    const vendors=['deepseek','dashscope'];
+    for(const protocol of vendors){
+      const input={source:'custom',location:'remote',protocol,model:'fixture-'+protocol,baseUrl:'https://'+protocol+'.example.invalid/v1',thinking:true};
+      await evaluate('atlasModels.save('+JSON.stringify(input)+')');
+    }
+    const cloudProfiles=await evaluate('atlasModels.profiles("model")');
+    for(const protocol of vendors)assert.equal(cloudProfiles.choices['remote:'+protocol].model,'fixture-'+protocol);
     const color=()=>evaluate("getComputedStyle(document.querySelector('#atlas-desktop-title')).backgroundColor");
     const dark=await color();await evaluate("document.documentElement.dataset.theme='light'");await until(async()=>await color()!==dark);const light=await color();
     const position=await evaluate("({bar:document.querySelector('#atlas-desktop-title').getBoundingClientRect().bottom,content:document.querySelector('#app').getBoundingClientRect().top})");
@@ -61,6 +68,7 @@ app.whenReady().then(async()=>{
     status={state:'running',jobId:'fixture',done:120,total:360};win.close();await until(()=>!win.isDestroyed()&&!win.isVisible());find('打开工作台').click();
     status={state:'idle',done:0,total:360};win.close();await until(()=>win.isDestroyed());
     const result={platform:process.platform,arch:process.arch,titlebar:{dark,light,...position},settingsMenu:true,separateProviderProfiles:4,idleClose:true,unsavedCloseCanceled:prompted,backgroundRenderKeepsWindow:true,residentReopen:true,macDock:mac&&Boolean(app.dock?.getMenu())};
+    result.savedCloudProviders=vendors;
     if(mac)assert(result.macDock);
     await fs.writeFile(path.join(out,tag+'-window.json'),JSON.stringify(result,null,2)+'\n');
     console.log(JSON.stringify(result));
