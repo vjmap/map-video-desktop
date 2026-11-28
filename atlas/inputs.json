@@ -1,56 +1,56 @@
 {
-  "version": "0.1.29",
+  "version": "0.1.30",
   "electron": "44.9.2",
-  "shellSHA256": "413a78586acd58f5f58c9860eda8d517b9bf6ef7e6c64c139b635bf2377a647e",
+  "shellSHA256": "7aa4961c9503690d6738259ac100fab16a584c2473b48db308dde8abcab4ca51",
   "common": [
     {
       "parts": [
         "apps-0.tgzpart"
       ],
-      "sha256": "71effcf9b3d02e0caec8398cf56d438dc84b25b210cfc3cb3aaebe04a82a717c"
+      "sha256": "ee64b711b9728928c021fa335bc3d587a2bb9375eab9dc4aa028eefa663d512a"
     },
     {
       "parts": [
         "examples-0.tgzpart"
       ],
-      "sha256": "2ab482826a0ffe14d25e6f9670585fa600bcb286cb7311be0bbdc64ab56b57f9"
+      "sha256": "f8fc94e20fbd7498c62f03aebb73092ad4cf576979bac6bed8e928b8c1c132d5"
     },
     {
       "parts": [
         "licenses-0.tgzpart"
       ],
-      "sha256": "a1517ba5d1a9df6f0025ae15f26faa81c5edbc6bea6ccc821609e53ef5a037c3"
+      "sha256": "242dfb31730713a7d239e2d639cd6199b892e3a739b5823766976e22638ad9c8"
     },
     {
       "parts": [
         "cesium-0.tgzpart"
       ],
-      "sha256": "908547af8b31c39eda514441aa79e66010ee2024e19bb92e9fabcb89d2ea084b"
+      "sha256": "ab128b6b4e571fdd587f9dc2ecee36a9f3dfda806b7ab972d5382e0714d7e321"
     },
     {
       "parts": [
         "drawing-editor-0.tgzpart"
       ],
-      "sha256": "6a36c044bc28c5c81c452754449e7823f5051c6347288add9e26db99dc56bb9a"
+      "sha256": "f32cb7aeebab36eeba05b2a8714683e5b4e6c7e662d0df7840bee60e6da35d45"
     },
     {
       "parts": [
         "drawing-library-0.tgzpart"
       ],
-      "sha256": "502c4b311dfaee26b3d3eb14cb4d8fa12c13fa3b9bfaaf57c4f3a1dad24a6244"
+      "sha256": "84c301a3a46141a7b7dd29478640a56399829e4faefa0d84c34683ab2bcfc105"
     },
     {
       "parts": [
         "editor-0.tgzpart"
       ],
-      "sha256": "481e792d095b93dbe131ba9e162f3df4081a1bdc6abd357e9094d43741426da7"
+      "sha256": "58ebfea0a1ff42d6dbfc7bc22f08ecda098b8a766b784512f85591208d9d83f5"
     },
     {
       "parts": [
         "fonts-0.tgzpart",
         "fonts-1.tgzpart"
       ],
-      "sha256": "ab53c8a0a9cf3367cf07f43be5e70718de8fb9123846793de7af92d2eb282867"
+      "sha256": "9c567b5f01f6dbe91604d84d73a25164a55c97d90e2fbcdf6eb4b72e01ade640"
     },
     {
       "parts": [
@@ -63,13 +63,13 @@
       "parts": [
         "library-0.tgzpart"
       ],
-      "sha256": "3fbe228116d44c456f6e5ad750c5fee820de750a9ce462bac89401066c5d48fd"
+      "sha256": "482d654b63bc3d947cd122891d6f3871a738c8c9be23d8cc9109462f75709b15"
     },
     {
       "parts": [
         "maplibre-0.tgzpart"
       ],
-      "sha256": "6911a9189896c7c2c47d3d23a4fd14a08112c9101a18a94db8967000b95d5cd2"
+      "sha256": "ab68d79775f7fc96d29b31a42b3d9a8c9c24dc0cae540c33827f879b9beda746"
     }
   ],
   "targets": {
@@ -77,19 +77,19 @@
       "parts": [
         "win-x64-0.tgzpart"
       ],
-      "sha256": "5a3011b810d122670384f0c475a5db71d938fb908be9a143b632561a3b0625e4"
+      "sha256": "23f3bf17f7389da278f1b9f3deef2b7e344632a418cf2175fcff4013b995ccbe"
     },
     "mac-arm64": {
       "parts": [
         "mac-arm64-0.tgzpart"
       ],
-      "sha256": "602c8dd696f095ddd242fdd43ddea9fe8afbc1e685172521878f1fcc2ddf4554"
+      "sha256": "5e7bbc02f536ea09f0a67e9d4b9910b29ebfcf7b16b60007cf0359aeb7f8ee5b"
     },
     "mac-x64": {
       "parts": [
         "mac-x64-0.tgzpart"
       ],
-      "sha256": "810fbf5ce60b41a11673ae20654e9aa3ebdb110009c998e7d94bae936ab4f1ad"
+      "sha256": "df635b918988a195745b7ead22b5ebfcba0380bd3850773777e1cfb373e20d62"
     }
   }
 }

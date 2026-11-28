@@ -10,6 +10,7 @@ const out=path.resolve(process.env.ATLAS_CI_OUTPUT||'atlas-output');
 const bundle=process.env.ATLAS_CI_INSTALLED_BUNDLE||(mac?path.join(out,process.arch==='arm64'?'mac-arm64':'mac','唯杰地图动画平台.app'):path.join(out,'win-unpacked'));
 const archive=path.join(bundle,mac?'Contents/Resources':'resources','app.asar');
 const {installDesktopShell,windowOptions}=require(path.join(archive,'desktop-shell.cjs'));
+const {installModelSettings}=require(path.join(archive,'model-settings.cjs'));
 const tick=ms=>new Promise(r=>setTimeout(r,ms));
 async function until(f){for(let i=0;i<200;i++){if(await f())return;await tick(100)}throw Error('等待窗口状态超时');}
 function find(label,menu=Menu.getApplicationMenu().items){for(const v of menu){if(v.label===label)return v;if(v.submenu){const n=find(label,v.submenu.items);if(n)return n}}}
@@ -29,6 +30,19 @@ app.whenReady().then(async()=>{
     assert.equal(win.getTitle(),'唯杰地图动画平台');
     const evaluate=code=>win.webContents.executeJavaScript(code);
     await until(()=>evaluate("Boolean(document.querySelector('#atlas-desktop-title'))"));
+    await evaluate("window.settingsOpened=0;addEventListener('atlas-open-settings',()=>window.settingsOpened++);document.querySelector('[data-action=desktop-settings]').click()");
+    assert.equal(await evaluate('window.settingsOpened'),1);
+    await find('桌面设置…').click();
+    await until(()=>evaluate('window.settingsOpened===2'));
+    await installModelSettings(origin,dir,()=>win.webContents);
+    for(const [category,method] of [['model','save'],['speech','saveSpeech'],['image','saveImage'],['asr','saveAsr']]){
+      for(const location of ['local','remote']){
+        const input={location,baseUrl:location==='local'?origin+'/v1':'https://example.invalid/v1',model:'fixture-'+location,...(category==='speech'?{kind:'compatible',voices:['fixture']}:{source:'custom'})};
+        await evaluate('atlasModels.'+method+'('+JSON.stringify(input)+')');
+      }
+      const profiles=await evaluate('atlasModels.profiles('+JSON.stringify(category)+')');
+      assert.equal(profiles.choices.local.model,'fixture-local');assert.equal(profiles.choices.remote.model,'fixture-remote');
+    }
     const color=()=>evaluate("getComputedStyle(document.querySelector('#atlas-desktop-title')).backgroundColor");
     const dark=await color();await evaluate("document.documentElement.dataset.theme='light'");await until(async()=>await color()!==dark);const light=await color();
     const position=await evaluate("({bar:document.querySelector('#atlas-desktop-title').getBoundingClientRect().bottom,content:document.querySelector('#app').getBoundingClientRect().top})");
@@ -46,7 +60,7 @@ app.whenReady().then(async()=>{
     await evaluate("window.onbeforeunload=null");
     status={state:'running',jobId:'fixture',done:120,total:360};win.close();await until(()=>!win.isDestroyed()&&!win.isVisible());find('打开工作台').click();
     status={state:'idle',done:0,total:360};win.close();await until(()=>win.isDestroyed());
-    const result={platform:process.platform,arch:process.arch,titlebar:{dark,light,...position},idleClose:true,unsavedCloseCanceled:prompted,backgroundRenderKeepsWindow:true,residentReopen:true,macDock:mac&&Boolean(app.dock?.getMenu())};
+    const result={platform:process.platform,arch:process.arch,titlebar:{dark,light,...position},settingsMenu:true,separateProviderProfiles:4,idleClose:true,unsavedCloseCanceled:prompted,backgroundRenderKeepsWindow:true,residentReopen:true,macDock:mac&&Boolean(app.dock?.getMenu())};
     if(mac)assert(result.macDock);
     await fs.writeFile(path.join(out,tag+'-window.json'),JSON.stringify(result,null,2)+'\n');
     console.log(JSON.stringify(result));
