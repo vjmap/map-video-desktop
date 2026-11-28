@@ -14,17 +14,29 @@ const here=fileURLToPath(new URL('.',import.meta.url)),repo=path.resolve(here,'.
 const require=createRequire(path.join(process.env.ATLAS_CI_TOOLING||repo,'package.json')), puppeteer=require('puppeteer-core');
 const {extractFile}=await import(pathToFileURL(require.resolve('@electron/asar')));
 const out=path.resolve(process.env.ATLAS_CI_OUTPUT||path.join(repo,'atlas-output'));
-const bundle=win?path.join(out,'win-unpacked'):path.join(out,arch==='arm64'?'mac-arm64':'mac','唯杰地图动画平台.app');
+const bundle=process.env.ATLAS_CI_INSTALLED_BUNDLE||(win?path.join(out,'win-unpacked'):path.join(out,arch==='arm64'?'mac-arm64':'mac','唯杰地图动画平台.app'));
 const res=path.join(bundle,win?'resources':'Contents/Resources'),studio=path.join(res,'studio'),rt=path.join(studio,'.runtime');
 const appAsar=path.join(res,'app.asar'),meta=JSON.parse(extractFile(appAsar,'package.json')), identity=extractFile(appAsar,'identity.config.json');
 const target=(win?'win':'mac')+'-'+arch,suffix=win?'.exe':'',tmp=await fs.mkdtemp(path.join(os.tmpdir(),'atlas-native-check-'));
-const report={version:meta.version,target,osRelease:os.release(),identityRequired:meta.atlasIdentityRequired};
+const report={version:meta.version,target,osRelease:os.release(),identityRequired:meta.atlasIdentityRequired,input:process.env.ATLAS_CI_INSTALLED_BUNDLE?(win?'NSIS':'DMG'):'unpacked'};
 function run(exe,args,options={}) {
   const r=spawnSync(exe,args,{encoding:'utf8',timeout:120000,...options});assert.equal(r.status,0,r.stderr||r.error?.message);return r.stdout;
 }
 let browser,server;
 try {
   assert.equal(meta.atlasIdentityRequired,true);
+  assert.equal(meta.productName,'唯杰地图动画平台');
+  if(win){
+    const exe=path.join(bundle,'VJAtlasStudio.exe');
+    const command="([Diagnostics.FileVersionInfo]::GetVersionInfo($env:ATLAS_TEST_BINARY) | Select-Object FileDescription,ProductName) | ConvertTo-Json -Compress";
+    const info=JSON.parse(run('pwsh',['-NoProfile','-Command',command],{env:{...process.env,ATLAS_TEST_BINARY:exe}}));
+    assert.equal(info.FileDescription,meta.productName);assert.equal(info.ProductName,meta.productName);
+    report.applicationName=info.ProductName;
+  }else{
+    const plist=path.join(bundle,'Contents/Info.plist');
+    for(const key of ['CFBundleName','CFBundleDisplayName'])assert.equal(run('plutil',['-extract',key,'raw','-o','-',plist]).trim(),meta.productName);
+    report.applicationName=meta.productName;
+  }
   const resources=JSON.parse(extractFile(appAsar,'studio-resources.json')).files;
   for(const [relative,[size,expected]] of Object.entries(resources)){
     const bytes=await fs.readFile(path.join(studio,relative));
@@ -53,14 +65,20 @@ try {
       if(p==='/api/config'){res.writeHead(200,{'Content-Type':'application/json'}).end('{"tianditu":{"tk":""}}');return}
       const [prefix,base]=routes.find(([prefix])=>p.startsWith(prefix));
       const f=path.resolve(base,p.slice(prefix.length));assert(f.startsWith(base+path.sep));
-      const type={'.js':'application/javascript','.html':'text/html','.css':'text/css','.json':'application/json','.jpg':'image/jpeg','.png':'image/png','.wasm':'application/wasm','.woff2':'font/woff2'}[path.extname(f)];
+      const type={'.js':'application/javascript','.html':'text/html','.css':'text/css','.xml':'application/xml','.json':'application/json','.jpg':'image/jpeg','.png':'image/png','.svg':'image/svg+xml','.wasm':'application/wasm','.woff2':'font/woff2'}[path.extname(f)];
       const s=await fs.stat(f);if(!s.isFile())throw Error('file');
-      res.writeHead(200,{'Content-Type':type||'application/octet-stream'});createReadStream(f).on('error',()=>res.destroy()).pipe(res);
+      res.writeHead(200,{'Content-Type':type||'application/octet-stream','Content-Length':s.size});createReadStream(f).on('error',()=>res.destroy()).pipe(res);
     }catch{res.writeHead(404).end();}
   }).listen(0,'127.0.0.1');await once(server,'listening');
   browser=await puppeteer.launch({executablePath:path.join(rt,'chrome','chrome-headless-shell'+suffix),headless:true,
     args:['--no-sandbox','--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader'],userDataDir:path.join(tmp,'browser'),defaultViewport:{width:1280,height:720}});
-  const page=await browser.newPage();await page.goto('http://127.0.0.1:'+server.address().port+'/frame.html');
+  const page=await browser.newPage();
+  const diagnostics=new Set();
+  const trace=message=>{if(diagnostics.size<15&&!diagnostics.has(message)){diagnostics.add(message);console.warn(message)}};
+  page.on('response',r=>{if(r.status()>=400)trace('HTTP '+r.status()+' '+new URL(r.url()).pathname)});
+  page.on('pageerror',e=>trace(String(e)));
+  page.on('console',message=>{if(['error','warn'].includes(message.type()))trace(message.text().slice(0,350))});
+  await page.goto('http://127.0.0.1:'+server.address().port+'/frame.html');
   const dimensions=await page.evaluate(async()=>{const stage=await window.atlasReady;return [stage.width,stage.height,stage.frameCount]});assert.deepEqual(dimensions,[1280,720,360]);
   const poseHashes=new Set(), checkpoints=[45,195,330];
   for(let frame=0;frame<dimensions[2];frame++){

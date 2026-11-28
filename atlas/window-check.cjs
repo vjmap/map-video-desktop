@@ -1,13 +1,14 @@
 // Native shell regression on the host runner. Load the exact shell modules from
 // the built ASAR, use a local status fixture, and exercise real Electron menus.
-const {app,BrowserWindow,Menu}=require('electron');
+const {app,BrowserWindow,Menu,dialog}=require('electron');
 const fs=require('node:fs/promises'),os=require('node:os'),path=require('node:path'),http=require('node:http');
 const assert=require('node:assert/strict');
 const {once}=require('node:events');
 const mac=process.platform==='darwin',tag=(mac?'mac':'win')+'-'+process.arch;
+app.setName('唯杰地图动画平台');
 const out=path.resolve(process.env.ATLAS_CI_OUTPUT||'atlas-output');
-const bundle=mac?path.join(out,process.arch==='arm64'?'mac-arm64':'mac','唯杰地图动画平台.app/Contents/Resources'):path.join(out,'win-unpacked/resources');
-const archive=path.join(bundle,'app.asar');
+const bundle=process.env.ATLAS_CI_INSTALLED_BUNDLE||(mac?path.join(out,process.arch==='arm64'?'mac-arm64':'mac','唯杰地图动画平台.app'):path.join(out,'win-unpacked'));
+const archive=path.join(bundle,mac?'Contents/Resources':'resources','app.asar');
 const {installDesktopShell,windowOptions}=require(path.join(archive,'desktop-shell.cjs'));
 const tick=ms=>new Promise(r=>setTimeout(r,ms));
 async function until(f){for(let i=0;i<200;i++){if(await f())return;await tick(100)}throw Error('等待窗口状态超时');}
@@ -21,9 +22,11 @@ app.whenReady().then(async()=>{
   await once(server,'listening');const origin='http://127.0.0.1:'+server.address().port;
   const show=()=>{win.show();win.focus();};
   try{
-    controller=installDesktopShell({dir,origin,output:dir,title:'唯杰地图动画平台',getWindow:()=>win,showWindow:show,quit:()=>{quitting=true},quitting:()=>quitting});
-    win=new BrowserWindow({...windowOptions(dir).options,show:false,webPreferences:{sandbox:true,contextIsolation:true,nodeIntegration:false,preload:path.join(archive,'preload.cjs'),additionalArguments:['--atlas-desktop-title']}});
+    controller=installDesktopShell({dir,origin,output:dir,title:'唯杰地图动画平台',getWindow:()=>win,showWindow:show,quit:()=>{quitting=true},quitting:()=>quitting,cancelQuit:()=>{quitting=false}});
+    win=new BrowserWindow({...windowOptions(dir).options,title:app.name,show:false,webPreferences:{sandbox:true,contextIsolation:true,nodeIntegration:false,preload:path.join(archive,'preload.cjs'),additionalArguments:['--atlas-desktop-title']}});
+    win.on('page-title-updated',event=>event.preventDefault());
     controller.bind(win);await win.loadURL(origin+'/edit/');show();
+    assert.equal(win.getTitle(),'唯杰地图动画平台');
     const evaluate=code=>win.webContents.executeJavaScript(code);
     await until(()=>evaluate("Boolean(document.querySelector('#atlas-desktop-title'))"));
     const color=()=>evaluate("getComputedStyle(document.querySelector('#atlas-desktop-title')).backgroundColor");
@@ -34,9 +37,16 @@ app.whenReady().then(async()=>{
     let keep=find(label);assert.equal(keep.checked,false);keep.click(keep);assert.equal(find(label).checked,true);
     win.close();await until(()=>!win.isDestroyed()&&!win.isVisible());find('打开工作台').click();await until(()=>win.isVisible());
     keep=find(label);keep.click(keep);assert.equal(find(label).checked,false);
+    await evaluate("void(window.onbeforeunload=e=>{e.preventDefault();e.returnValue=''})");
+    let prompted=false;
+    const nativeDialog=dialog.showMessageBoxSync;
+    dialog.showMessageBoxSync=()=>{prompted=true;return 0};
+    try {win.close();await until(()=>prompted);assert(win.isVisible());}
+    finally {dialog.showMessageBoxSync=nativeDialog}
+    await evaluate("window.onbeforeunload=null");
     status={state:'running',jobId:'fixture',done:120,total:360};win.close();await until(()=>!win.isDestroyed()&&!win.isVisible());find('打开工作台').click();
     status={state:'idle',done:0,total:360};win.close();await until(()=>win.isDestroyed());
-    const result={platform:process.platform,arch:process.arch,titlebar:{dark,light,...position},idleClose:true,backgroundRenderKeepsWindow:true,residentReopen:true,macDock:mac&&Boolean(app.dock?.getMenu())};
+    const result={platform:process.platform,arch:process.arch,titlebar:{dark,light,...position},idleClose:true,unsavedCloseCanceled:prompted,backgroundRenderKeepsWindow:true,residentReopen:true,macDock:mac&&Boolean(app.dock?.getMenu())};
     if(mac)assert(result.macDock);
     await fs.writeFile(path.join(out,tag+'-window.json'),JSON.stringify(result,null,2)+'\n');
     console.log(JSON.stringify(result));

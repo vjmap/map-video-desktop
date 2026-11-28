@@ -44,6 +44,25 @@ jobs:
           APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
           APPLE_APP_SPECIFIC_PASSWORD: ${{ secrets.APPLE_APP_SPECIFIC_PASSWORD }}
         run: node atlas/build.mjs 2>&1 | tee "$RUNNER_TEMP/atlas-build.log"
+      - name: 从生成的 Windows 安装程序安装
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $installer = Get-ChildItem -LiteralPath atlas-output -Filter 'VJAtlasStudio-Setup-*.exe'
+          $target = Join-Path $env:RUNNER_TEMP 'AtlasInstallerCheck'
+          $process = Start-Process -FilePath $installer.FullName -ArgumentList "/S /D=$target" -PassThru -Wait -WindowStyle Hidden
+          if ($process.ExitCode -ne 0 -or !(Test-Path -LiteralPath "$target/VJAtlasStudio.exe")) { throw "安装程序执行失败 $($process.ExitCode)" }
+          "ATLAS_CI_INSTALLED_BUNDLE=$target" >> $env:GITHUB_ENV
+      - name: 从生成的 Mac 磁盘映像安装
+        if: runner.os == 'macOS'
+        run: |
+          volume="$(mktemp -d "$RUNNER_TEMP/atlas-volume.XXXXXXXX")"
+          target="$RUNNER_TEMP/AtlasInstallerCheck/唯杰地图动画平台.app"
+          mkdir -p "$(dirname "$target")"
+          hdiutil attach -readonly -nobrowse -mountpoint "$volume" atlas-output/*.dmg
+          trap 'hdiutil detach "$volume"' EXIT
+          ditto "$volume/唯杰地图动画平台.app" "$target"
+          echo "ATLAS_CI_INSTALLED_BUNDLE=$target" >> "$GITHUB_ENV"
       - name: 检查实际应用、授权、音视频与签名
         run: node atlas/native-check.mjs 2>&1 | tee "$RUNNER_TEMP/atlas-native.log"
       - name: 验证本架构原生窗口与菜单
@@ -52,12 +71,13 @@ jobs:
       - name: 记录失败步骤的诊断
         if: failure()
         run: |
-          for log in "$RUNNER_TEMP"/atlas-*.log; do
+          for log in "$RUNNER_TEMP/atlas-window.log" "$RUNNER_TEMP/atlas-native.log" "$RUNNER_TEMP/atlas-build.log"; do
             [ -f "$log" ] || continue
             tail -60 "$log" | LC_ALL=C tr -d '\r' | LC_ALL=C cut -b1-500 | LC_ALL=C awk -v title="$(basename "$log")" '
               {gsub(/%/,"%25"); buf=buf $0 "%0A"; n++}
               n==15 {print "::error title=" title "::" buf; buf=""; n=0}
               END {if(buf!="")print "::error title=" title "::" buf}'
+            break
           done
       - uses: actions/upload-artifact@v7
         with:
@@ -72,6 +92,17 @@ jobs:
             atlas-output/*-native.json
             atlas-output/*-window.json
             atlas-output/*-beijing-paris.mp4
+      - name: 登记构建摘要和实测结果
+        run: |
+          node --input-type=module <<'NODE'
+          import fs from 'node:fs';
+          const dir='atlas-output';
+          for(const file of fs.readdirSync(dir).filter(n=>/-(?:checksums|native|window)\.json$/.test(n))){
+            const data=JSON.parse(fs.readFileSync(dir+'/'+file,'utf8'));
+            console.log('::notice title='+file+'::'+JSON.stringify(data).replaceAll('%','%25'));
+            fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY,'### '+file+'\n\n```json\n'+JSON.stringify(data,null,2)+'\n```\n\n');
+          }
+          NODE
   release:
     if: startsWith(github.ref, 'refs/tags/atlas-v')
     needs: build

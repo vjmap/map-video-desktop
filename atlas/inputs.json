@@ -1,13 +1,13 @@
 {
   "version": "0.1.29",
   "electron": "44.9.2",
-  "shellSHA256": "69a3e002548df9318231b711c6a1cdfca478043e017da600b4f18af3cd478d04",
+  "shellSHA256": "413a78586acd58f5f58c9860eda8d517b9bf6ef7e6c64c139b635bf2377a647e",
   "common": [
     {
       "parts": [
         "apps-0.tgzpart"
       ],
-      "sha256": "7fc703d69535cf9e72814b54ed248843aa47ad6bffaa761872d0da8780ae666a"
+      "sha256": "71effcf9b3d02e0caec8398cf56d438dc84b25b210cfc3cb3aaebe04a82a717c"
     },
     {
       "parts": [
@@ -19,7 +19,7 @@
       "parts": [
         "licenses-0.tgzpart"
       ],
-      "sha256": "f8e310d23a4e06069b257028e918e24c8c362423ac12b641e8adb4b507e94c6e"
+      "sha256": "a1517ba5d1a9df6f0025ae15f26faa81c5edbc6bea6ccc821609e53ef5a037c3"
     },
     {
       "parts": [
