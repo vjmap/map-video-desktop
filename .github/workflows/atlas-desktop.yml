@@ -41,13 +41,23 @@ jobs:
           APPLE_ID: ${{ secrets.APPLE_ID }}
           APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
           APPLE_APP_SPECIFIC_PASSWORD: ${{ secrets.APPLE_APP_SPECIFIC_PASSWORD }}
-        run: node atlas/build.mjs
+        run: node atlas/build.mjs 2>&1 | tee "$RUNNER_TEMP/atlas-build.log"
       - name: 检查实际应用、授权、音视频与签名
-        run: node atlas/native-check.mjs
+        run: node atlas/native-check.mjs 2>&1 | tee "$RUNNER_TEMP/atlas-native.log"
       - name: 验证本架构原生窗口与菜单
         run: |
           node node_modules/electron/install.js
-          node node_modules/electron/cli.js atlas/window-check.cjs
+          node node_modules/electron/cli.js atlas/window-check.cjs 2>&1 | tee "$RUNNER_TEMP/atlas-window.log"
+      - name: 记录失败步骤的诊断
+        if: failure()
+        run: |
+          for log in "$RUNNER_TEMP"/atlas-*.log; do
+            [ -f "$log" ] || continue
+            tail -40 "$log" | while IFS= read -r line; do
+              line="${line//'%'/'%25'}"
+              echo "::error title=$(basename "$log")::$line"
+            done
+          done
       - uses: actions/upload-artifact@v7
         with:
           name: atlas-${{ matrix.target }}
