@@ -1,7 +1,7 @@
 {
-  "version": "0.1.31",
+  "version": "0.1.32",
   "electron": "44.9.2",
-  "shellSHA256": "9399bb7ca7a740ada474feb65a1d328a6abd67c3ee62eb7248d7027ba4a045a7",
+  "shellSHA256": "0486d091a8ce3c450af70a4f0b9612645fac7029672b89bb59281c46cfb8358f",
   "common": [
     {
       "parts": [
@@ -19,7 +19,7 @@
       "parts": [
         "licenses-0.tgzpart"
       ],
-      "sha256": "9660d19226aeb0a694ac642fd5841ff66e52f5a1dc264e5531c5065cea6d6e28"
+      "sha256": "f4d1a8eac9a76288738fd9e07a34f9af725334f93638a3337f848e6946295322"
     },
     {
       "parts": [
@@ -31,7 +31,7 @@
       "parts": [
         "drawing-editor-0.tgzpart"
       ],
-      "sha256": "f46d96a16fcd5e5d7a2886b2577fa0e893889ca9f892cebe5ff2f974048cf8c9"
+      "sha256": "d9ebfeb71030a20d63db17bd53d08243ca32080de4bd4b9c1baf37fa5095fbc6"
     },
     {
       "parts": [
@@ -43,7 +43,7 @@
       "parts": [
         "editor-0.tgzpart"
       ],
-      "sha256": "5b81234553cb00a09c54c8473e9f28facec194f088cda3677070f96ceccf2cea"
+      "sha256": "ebbb2b705f36dad09fc1410992ba940c23626b5a23d6c3a4cf56df0032cecb6b"
     },
     {
       "parts": [
@@ -77,19 +77,19 @@
       "parts": [
         "win-x64-0.tgzpart"
       ],
-      "sha256": "79419cd07b0744dc3e41a683048905174962a7756f4f52589b86331b81c5ca00"
+      "sha256": "6d900dbe22c84f75574702e61fca59f070549f546514bc877a2cecde3c705d11"
     },
     "mac-arm64": {
       "parts": [
         "mac-arm64-0.tgzpart"
       ],
-      "sha256": "255655bfdce13975b21a05957e54c10d954001e4ddfece87e429371efd69cf10"
+      "sha256": "9cfe88a0155039bfd4423cab7e4e723e1a0281b81a69db170559ea879ce10721"
     },
     "mac-x64": {
       "parts": [
         "mac-x64-0.tgzpart"
       ],
-      "sha256": "00ff9f07359273022442aa8645bbbcc8b62e0682b2926ac8d5647d39e88fc1d0"
+      "sha256": "06c410762d820dac0cf1ffc2c92565e2d87fd32769e953cbd8d3868e29683c24"
     }
   }
 }
