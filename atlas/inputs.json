@@ -19,7 +19,7 @@
       "parts": [
         "licenses-0.tgzpart"
       ],
-      "sha256": "f4d1a8eac9a76288738fd9e07a34f9af725334f93638a3337f848e6946295322"
+      "sha256": "68e9e9148b7ed0dd0ec5895357031865df20f3efb5a8f33b18f06278dcf0f08a"
     },
     {
       "parts": [
@@ -77,19 +77,19 @@
       "parts": [
         "win-x64-0.tgzpart"
       ],
-      "sha256": "6d900dbe22c84f75574702e61fca59f070549f546514bc877a2cecde3c705d11"
+      "sha256": "0eed5240dee46ff5bde5253ec67eff700388c3fdf3c1b5da93697f3d051f6821"
     },
     "mac-arm64": {
       "parts": [
         "mac-arm64-0.tgzpart"
       ],
-      "sha256": "9cfe88a0155039bfd4423cab7e4e723e1a0281b81a69db170559ea879ce10721"
+      "sha256": "8b2548b57ce5ad2eb1a422ddf1e54a63f189b3056871db70052bfd2c95e89a55"
     },
     "mac-x64": {
       "parts": [
         "mac-x64-0.tgzpart"
       ],
-      "sha256": "06c410762d820dac0cf1ffc2c92565e2d87fd32769e953cbd8d3868e29683c24"
+      "sha256": "9339ebd964181da1cdec6170f7307107a2215edbf5ea7bc22b55ef6ef3f38889"
     }
   }
 }
