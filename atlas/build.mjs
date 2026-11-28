@@ -46,7 +46,8 @@ async function restore(entry,dest) {
   }};
   await pipeline(parts(),createWriteStream(file));
   assert.equal(await hash(file),entry.sha256);
-  await fs.mkdir(dest,{recursive:true});run('tar',['-xzf',file,'-C',dest]);await fs.unlink(file);
+  const tar=win?path.join(process.env.SystemRoot,'System32','tar.exe'):'tar';
+  await fs.mkdir(dest,{recursive:true});run(tar,['-xzf',file,'-C',dest]);await fs.unlink(file);
 }
 async function findFile(root,name) {
   const f=(await fs.readdir(root,{recursive:true})).find(v=>path.basename(v)===name);
@@ -92,7 +93,7 @@ try {
   const originalBuild=path.join(repo,'build'), signed=Boolean(process.env.CSC_LINK);
   const config={appId:'com.vjmap.atlasstudio',productName:'唯杰地图动画平台',electronVersion:manifest.electron,
     directories:{output,buildResources:originalBuild}, files:['**/*'], extraResources:[{from:studio,to:'studio'}],
-    electronLanguages:['en-US','zh-CN'],asar:true,publish:null,
+    electronLanguages:['en-US','zh-CN'],asar:true,publish:null,npmRebuild:false,
     electronFuses:{runAsNode:false,enableCookieEncryption:true,enableNodeOptionsEnvironmentVariable:false,enableNodeCliInspectArguments:false,enableEmbeddedAsarIntegrityValidation:true,onlyLoadAppFromAsar:true,grantFileProtocolExtraPrivileges:false},
     win:{icon:path.join(originalBuild,'icon.ico'),executableName:'VJAtlasStudio'},
     nsis:{oneClick:false,perMachine:false,allowElevation:false,allowToChangeInstallationDirectory:true,createDesktopShortcut:true,shortcutName:meta.productName,deleteAppDataOnUninstall:false,artifactName:'VJAtlasStudio-Setup-${version}-${arch}.${ext}'},
@@ -100,7 +101,7 @@ try {
       notarize:Boolean(signed&&process.env.APPLE_ID&&process.env.APPLE_APP_SPECIFIC_PASSWORD&&process.env.APPLE_TEAM_ID),
       entitlements:path.join(originalBuild,'entitlements.mac.plist'),entitlementsInherit:path.join(originalBuild,'entitlements.mac.plist'),
       extendInfo:{NSMicrophoneUsageDescription:'录制地图动画旁白时使用麦克风'},artifactName:'VJAtlasStudio-${version}-mac-${arch}.${ext}'}};
-  if(process.env.ATLAS_CI_ELECTRON_DIST)config.electronDist=process.env.ATLAS_CI_ELECTRON_DIST;
+  config.electronDist=process.env.ATLAS_CI_ELECTRON_DIST||path.join(repo,'node_modules/electron/dist');
   await build({projectDir:app,targets:(win?Platform.WINDOWS:Platform.MAC).createTarget(win?['nsis']:['dmg','zip']),config,publish:'never'});
   const artifacts=[];
   for(const n of await fs.readdir(output))if(/\.(exe|dmg|zip|blockmap)$/i.test(n))artifacts.push({name:n,sha256:await hash(path.join(output,n)),bytes:(await fs.stat(path.join(output,n))).size});

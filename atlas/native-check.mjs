@@ -5,6 +5,7 @@ import {createServer} from 'node:http';
 import {once} from 'node:events';
 import fs from 'node:fs/promises';
 import {createReadStream} from 'node:fs';
+import {createHash} from 'node:crypto';
 import path from 'node:path';
 import os from 'node:os';
 import {fileURLToPath,pathToFileURL} from 'node:url';
@@ -24,6 +25,15 @@ function run(exe,args,options={}) {
 let browser,server;
 try {
   assert.equal(meta.atlasIdentityRequired,true);
+  const resources=JSON.parse(extractFile(appAsar,'studio-resources.json')).files;
+  for(const [relative,[size,expected]] of Object.entries(resources)){
+    const bytes=await fs.readFile(path.join(studio,relative));
+    assert.equal(bytes.length,size,relative);
+    assert.equal(createHash('sha256').update(bytes).digest('hex'),expected,relative);
+  }
+  report.verifiedResources=Object.keys(resources).length;
+  report.examples=(await fs.readdir(path.join(studio,'examples/official'))).filter(name=>name.endsWith('.v2.json')).sort();
+  assert.equal(report.examples.length,9);
   const core=path.join(studio,'bin/atlas-core'+suffix),cli=path.join(studio,'bin/atlas'+suffix);
   run(core,['verify-config'],{input:identity});
   const first=spawnSync(core,['-root',studio,'-offline'],{encoding:'utf8',timeout:12000});
@@ -52,20 +62,23 @@ try {
     args:['--no-sandbox','--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader'],userDataDir:path.join(tmp,'browser'),defaultViewport:{width:1280,height:720}});
   const page=await browser.newPage();await page.goto('http://127.0.0.1:'+server.address().port+'/frame.html');
   const dimensions=await page.evaluate(async()=>{const stage=await window.atlasReady;return [stage.width,stage.height,stage.frameCount]});assert.deepEqual(dimensions,[1280,720,360]);
-  report.frames=[];
-  for(const [i,frame] of [45,195,330].entries()){
+  const poseHashes=new Set(), checkpoints=[45,195,330];
+  for(let frame=0;frame<dimensions[2];frame++){
     await page.evaluate(async n=>(await window.atlasReady).seek(n),frame);
-    const f=path.join(tmp,'view-'+i+'.png');await page.screenshot({path:f});
-    assert((await fs.stat(f)).size>15000);report.frames.push(frame);
+    const file=path.join(tmp,'frame-'+String(frame).padStart(3,'0')+'.jpg');
+    const bytes=await page.screenshot({path:file,type:'jpeg',quality:92});
+    if(checkpoints.includes(frame)){
+      assert(bytes.length>6000,'地球样片检查帧过小 '+frame);
+      poseHashes.add(createHash('sha256').update(bytes).digest('hex'));
+    }
   }
+  assert.equal(poseHashes.size,checkpoints.length,'北京、飞行和巴黎镜头应有各自的画面');
   await browser.close();browser=undefined;
-  const movie=path.join(tmp,'native-preview.mp4'),ff=path.join(rt,'bin','ffmpeg'+suffix);
-  // The three key poses each occupy four seconds. The Windows/macOS encoder
-  // and actual installer Chromium run on the host runner, with reference audio.
-  run(ff,['-v','error','-framerate','1/4','-i',path.join(tmp,'view-%d.png'),'-i',path.join(here,'qa/audio.m4a'),'-t','12','-vf','fps=30,tpad=stop_mode=clone:stop_duration=4','-pix_fmt','yuv420p','-c:v',win?'h264_mf':'h264_videotoolbox',...(win?[]:['-allow_sw','1']),'-c:a','copy',movie]);
+  const movie=path.join(out,target+'-beijing-paris.mp4'),ff=path.join(rt,'bin','ffmpeg'+suffix);
+  run(ff,['-v','error','-y','-framerate','30','-i',path.join(tmp,'frame-%03d.jpg'),'-i',path.join(here,'qa/audio.m4a'),'-t','12','-pix_fmt','yuv420p','-c:v',win?'h264_mf':'h264_videotoolbox',...(win?[]:['-allow_sw','1']),'-c:a','copy',movie]);
   const info=JSON.parse(run(path.join(rt,'bin','ffprobe'+suffix),['-v','error','-show_streams','-of','json',movie]));
   assert.equal(info.streams[0].codec_name,'h264');assert.equal(info.streams[0].nb_frames,'360');assert.equal(info.streams[1].channels,2);
-  report.nativeMedia={frames:360,seconds:12,poseCount:3,audio:info.streams[1].codec_name,sampleRate:info.streams[1].sample_rate,renderer:'SwiftShader'};
+  report.nativeMedia={frames:360,seconds:12,poseCount:360,checkpoints,audio:info.streams[1].codec_name,sampleRate:info.streams[1].sample_rate,renderer:'SwiftShader'};
   await fs.writeFile(path.join(out,target+'-native.json'),JSON.stringify(report,null,2)+'\n');
   console.log(JSON.stringify(report));
 }finally{if(browser)await browser.close();if(server)server.close();await fs.rm(tmp,{recursive:true,force:true,maxRetries:3});}
