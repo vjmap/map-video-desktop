@@ -12,6 +12,7 @@ import {fileURLToPath} from 'node:url';
 const here=fileURLToPath(new URL('.',import.meta.url)), repo=path.resolve(here,'..');
 const require=createRequire(path.join(repo,'package.json'));
 const {build,Platform}=require('electron-builder');
+const tar=require('tar');
 const asarModule=await import('@electron/asar');
 const manifest=JSON.parse(await fs.readFile(path.join(here,'inputs.json'),'utf8'));
 const win=process.platform==='win32', arch=process.arch, target=(win?'win':'mac')+'-'+arch;
@@ -46,8 +47,9 @@ async function restore(entry,dest) {
   }};
   await pipeline(parts(),createWriteStream(file));
   assert.equal(await hash(file),entry.sha256);
-  const tar=win?path.join(process.env.SystemRoot,'System32','tar.exe'):'tar';
-  await fs.mkdir(dest,{recursive:true});run(tar,['-xzf',file,'-C',dest]);await fs.unlink(file);
+  await fs.mkdir(dest,{recursive:true});
+  await tar.x({file,cwd:dest,strict:true});
+  await fs.unlink(file);
 }
 async function findFile(root,name) {
   const f=(await fs.readdir(root,{recursive:true})).find(v=>path.basename(v)===name);
@@ -91,6 +93,10 @@ try {
   if(!win)for(const f of [agent,chrome,path.join(ffDir,'ffmpeg'),path.join(ffDir,'ffprobe'),path.join(rt,'chrome','chrome-headless-shell')])await fs.chmod(f,0o755);
   run(agent,['--version']);run(path.join(ffDir,'ffprobe'+suffix),['-version']);
   const originalBuild=path.join(repo,'build'), signed=Boolean(process.env.CSC_LINK);
+  if(!signed){
+    delete process.env.CSC_LINK;
+    delete process.env.CSC_KEY_PASSWORD;
+  }
   const config={appId:'com.vjmap.atlasstudio',productName:'唯杰地图动画平台',electronVersion:manifest.electron,
     directories:{output,buildResources:originalBuild}, files:['**/*'], extraResources:[{from:studio,to:'studio'}],
     electronLanguages:['en-US','zh-CN'],asar:true,publish:null,npmRebuild:false,
