@@ -1,0 +1,95 @@
+{
+  "version": "0.1.29",
+  "electron": "44.9.2",
+  "shellSHA256": "69a3e002548df9318231b711c6a1cdfca478043e017da600b4f18af3cd478d04",
+  "common": [
+    {
+      "parts": [
+        "apps-0.tgzpart"
+      ],
+      "sha256": "7fc703d69535cf9e72814b54ed248843aa47ad6bffaa761872d0da8780ae666a"
+    },
+    {
+      "parts": [
+        "examples-0.tgzpart"
+      ],
+      "sha256": "2ab482826a0ffe14d25e6f9670585fa600bcb286cb7311be0bbdc64ab56b57f9"
+    },
+    {
+      "parts": [
+        "licenses-0.tgzpart"
+      ],
+      "sha256": "f8e310d23a4e06069b257028e918e24c8c362423ac12b641e8adb4b507e94c6e"
+    },
+    {
+      "parts": [
+        "cesium-0.tgzpart"
+      ],
+      "sha256": "908547af8b31c39eda514441aa79e66010ee2024e19bb92e9fabcb89d2ea084b"
+    },
+    {
+      "parts": [
+        "drawing-editor-0.tgzpart"
+      ],
+      "sha256": "6a36c044bc28c5c81c452754449e7823f5051c6347288add9e26db99dc56bb9a"
+    },
+    {
+      "parts": [
+        "drawing-library-0.tgzpart"
+      ],
+      "sha256": "502c4b311dfaee26b3d3eb14cb4d8fa12c13fa3b9bfaaf57c4f3a1dad24a6244"
+    },
+    {
+      "parts": [
+        "editor-0.tgzpart"
+      ],
+      "sha256": "481e792d095b93dbe131ba9e162f3df4081a1bdc6abd357e9094d43741426da7"
+    },
+    {
+      "parts": [
+        "fonts-0.tgzpart",
+        "fonts-1.tgzpart"
+      ],
+      "sha256": "ab53c8a0a9cf3367cf07f43be5e70718de8fb9123846793de7af92d2eb282867"
+    },
+    {
+      "parts": [
+        "geodata-0.tgzpart",
+        "geodata-1.tgzpart"
+      ],
+      "sha256": "9e9291c145a418080dc8949936e1fa77fb1ae7c8c276ab18a79d2f353365df58"
+    },
+    {
+      "parts": [
+        "library-0.tgzpart"
+      ],
+      "sha256": "3fbe228116d44c456f6e5ad750c5fee820de750a9ce462bac89401066c5d48fd"
+    },
+    {
+      "parts": [
+        "maplibre-0.tgzpart"
+      ],
+      "sha256": "6911a9189896c7c2c47d3d23a4fd14a08112c9101a18a94db8967000b95d5cd2"
+    }
+  ],
+  "targets": {
+    "win-x64": {
+      "parts": [
+        "win-x64-0.tgzpart"
+      ],
+      "sha256": "5a3011b810d122670384f0c475a5db71d938fb908be9a143b632561a3b0625e4"
+    },
+    "mac-arm64": {
+      "parts": [
+        "mac-arm64-0.tgzpart"
+      ],
+      "sha256": "602c8dd696f095ddd242fdd43ddea9fe8afbc1e685172521878f1fcc2ddf4554"
+    },
+    "mac-x64": {
+      "parts": [
+        "mac-x64-0.tgzpart"
+      ],
+      "sha256": "810fbf5ce60b41a11673ae20654e9aa3ebdb110009c998e7d94bae936ab4f1ad"
+    }
+  }
+}

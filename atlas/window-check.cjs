@@ -1,0 +1,45 @@
+// Native shell regression on the host runner. Load the exact shell modules from
+// the built ASAR, use a local status fixture, and exercise real Electron menus.
+const {app,BrowserWindow,Menu}=require('electron');
+const fs=require('node:fs/promises'),os=require('node:os'),path=require('node:path'),http=require('node:http');
+const assert=require('node:assert/strict');
+const {once}=require('node:events');
+const mac=process.platform==='darwin',tag=(mac?'mac':'win')+'-'+process.arch;
+const out=path.resolve(process.env.ATLAS_CI_OUTPUT||'atlas-output');
+const bundle=mac?path.join(out,process.arch==='arm64'?'mac-arm64':'mac','唯杰地图动画平台.app/Contents/Resources'):path.join(out,'win-unpacked/resources');
+const archive=path.join(bundle,'app.asar');
+const {installDesktopShell,windowOptions}=require(path.join(archive,'desktop-shell.cjs'));
+const tick=ms=>new Promise(r=>setTimeout(r,ms));
+async function until(f){for(let i=0;i<200;i++){if(await f())return;await tick(100)}throw Error('等待窗口状态超时');}
+function find(label,menu=Menu.getApplicationMenu().items){for(const v of menu){if(v.label===label)return v;if(v.submenu){const n=find(label,v.submenu.items);if(n)return n}}}
+app.on('window-all-closed',()=>{});
+app.whenReady().then(async()=>{
+  const dir=await fs.mkdtemp(path.join(os.tmpdir(),'atlas-window-'));
+  let status={state:'idle',done:0,total:360},win,quitting=false,controller;
+  const html='<!doctype html><html lang="zh"><style>:root{--panel:#232326;--text:#e8e8ec;--text-2:#b8b8c0;--font:system-ui}html[data-theme=light]{--panel:#ffffff;--text:#202020}html,body,#app{height:100%;margin:0}</style><body><main id="app"></main></body></html>';
+  const server=http.createServer((req,res)=>{if(req.url==='/api/export')res.writeHead(200,{'Content-Type':'application/json'}).end(JSON.stringify(status));else res.writeHead(200,{'Content-Type':'text/html;charset=utf-8'}).end(html);}).listen(0,'127.0.0.1');
+  await once(server,'listening');const origin='http://127.0.0.1:'+server.address().port;
+  const show=()=>{win.show();win.focus();};
+  try{
+    controller=installDesktopShell({dir,origin,output:dir,title:'唯杰地图动画平台',getWindow:()=>win,showWindow:show,quit:()=>{quitting=true},quitting:()=>quitting});
+    win=new BrowserWindow({...windowOptions(dir).options,show:false,webPreferences:{sandbox:true,contextIsolation:true,nodeIntegration:false,preload:path.join(archive,'preload.cjs'),additionalArguments:['--atlas-desktop-title']}});
+    controller.bind(win);await win.loadURL(origin+'/edit/');show();
+    const evaluate=code=>win.webContents.executeJavaScript(code);
+    await until(()=>evaluate("Boolean(document.querySelector('#atlas-desktop-title'))"));
+    const color=()=>evaluate("getComputedStyle(document.querySelector('#atlas-desktop-title')).backgroundColor");
+    const dark=await color();await evaluate("document.documentElement.dataset.theme='light'");await until(async()=>await color()!==dark);const light=await color();
+    const position=await evaluate("({bar:document.querySelector('#atlas-desktop-title').getBoundingClientRect().bottom,content:document.querySelector('#app').getBoundingClientRect().top})");
+    assert.equal(position.bar,position.content);
+    const label=mac?'关闭窗口后保留工作台':'关闭窗口后驻留托盘';
+    let keep=find(label);assert.equal(keep.checked,false);keep.click(keep);assert.equal(find(label).checked,true);
+    win.close();await until(()=>!win.isDestroyed()&&!win.isVisible());find('打开工作台').click();await until(()=>win.isVisible());
+    keep=find(label);keep.click(keep);assert.equal(find(label).checked,false);
+    status={state:'running',jobId:'fixture',done:120,total:360};win.close();await until(()=>!win.isDestroyed()&&!win.isVisible());find('打开工作台').click();
+    status={state:'idle',done:0,total:360};win.close();await until(()=>win.isDestroyed());
+    const result={platform:process.platform,arch:process.arch,titlebar:{dark,light,...position},idleClose:true,backgroundRenderKeepsWindow:true,residentReopen:true,macDock:mac&&Boolean(app.dock?.getMenu())};
+    if(mac)assert(result.macDock);
+    await fs.writeFile(path.join(out,tag+'-window.json'),JSON.stringify(result,null,2)+'\n');
+    console.log(JSON.stringify(result));
+  }finally{quitting=true;controller?.destroy();if(win&&!win.isDestroyed())win.destroy();server.close();await fs.rm(dir,{recursive:true,force:true,maxRetries:3});}
+  app.exit(0);
+}).catch(e=>{console.error(e);app.exit(1)});

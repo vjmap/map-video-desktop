@@ -1,0 +1,85 @@
+name: 唯杰地图动画平台 · 桌面发行
+on:
+  push:
+    branches: [codex/atlas-studio-desktop]
+    tags: ['atlas-v*']
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: atlas-studio-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  build:
+    name: ${{ matrix.target }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { os: windows-latest, target: win-x64 }
+          - { os: macos-15, target: mac-arm64 }
+          - { os: macos-15-intel, target: mac-x64 }
+    runs-on: ${{ matrix.os }}
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+      - name: 安装原发布仓库锁定的打包工具
+        run: npm ci --ignore-scripts --no-audit
+      - name: 原生系统打包
+        env:
+          CSC_LINK: ${{ runner.os == 'Windows' && secrets.WIN_CSC_LINK || runner.os == 'macOS' && secrets.MAC_CSC_LINK || '' }}
+          CSC_KEY_PASSWORD: ${{ runner.os == 'Windows' && secrets.WIN_CSC_KEY_PASSWORD || runner.os == 'macOS' && secrets.MAC_CSC_KEY_PASSWORD || '' }}
+          CSC_IDENTITY_AUTO_DISCOVERY: 'false'
+          APPLE_ID: ${{ secrets.APPLE_ID }}
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+          APPLE_APP_SPECIFIC_PASSWORD: ${{ secrets.APPLE_APP_SPECIFIC_PASSWORD }}
+        run: node atlas/build.mjs
+      - name: 检查实际应用、授权、音视频与签名
+        run: node atlas/native-check.mjs
+      - name: 验证本架构原生窗口与菜单
+        run: |
+          node node_modules/electron/install.js
+          node node_modules/electron/cli.js atlas/window-check.cjs
+      - uses: actions/upload-artifact@v7
+        with:
+          name: atlas-${{ matrix.target }}
+          if-no-files-found: error
+          path: |
+            atlas-output/*.exe
+            atlas-output/*.dmg
+            atlas-output/*.zip
+            atlas-output/*.blockmap
+            atlas-output/*-checksums.json
+            atlas-output/*-native.json
+            atlas-output/*-window.json
+  release:
+    if: startsWith(github.ref, 'refs/tags/atlas-v')
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: atlas-*
+          path: out
+          merge-multiple: true
+      - name: 生成独立标签的发行草稿
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if gh release view "$GITHUB_REF_NAME" --json isDraft --jq '.isDraft' > /tmp/atlas-release-status; then
+            test "$(cat /tmp/atlas-release-status)" = true
+            gh release upload "$GITHUB_REF_NAME" out/* --clobber
+          else
+            gh release create "$GITHUB_REF_NAME" out/* --verify-tag --draft --title "唯杰地图动画平台 $GITHUB_REF_NAME" --notes-file atlas/安装说明.md
+          fi
